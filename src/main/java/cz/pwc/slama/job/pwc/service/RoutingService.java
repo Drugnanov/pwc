@@ -29,15 +29,19 @@ public class RoutingService {
      */
     @Cacheable(value = CacheConfig.ROUTE_CACHE, key = "#origin + '-' + #destination")
     public List<String> findRoute(String origin, String destination) {
-        log.info("Computing route from {} to {}", origin, destination);
-        validateCountriesExist(origin, destination);
+        // Normalize input to uppercase
+        String normalizedOrigin = origin.toUpperCase();
+        String normalizedDestination = destination.toUpperCase();
 
-        if (origin.equals(destination)) {
-            return List.of(origin);
+        log.info("Computing route from {} to {}", normalizedOrigin, normalizedDestination);
+        validateCountriesExist(normalizedOrigin, normalizedDestination);
+
+        if (normalizedOrigin.equals(normalizedDestination)) {
+            return List.of(normalizedOrigin);
         }
 
-        Map<String, String> parentMap = performBreadthFirstSearch(origin, destination);
-        return reconstructPath(parentMap, destination);
+        Map<String, String> parentMap = performBreadthFirstSearch(normalizedOrigin, normalizedDestination);
+        return reconstructPath(parentMap, normalizedDestination);
     }
 
     private void validateCountriesExist(String origin, String destination) {

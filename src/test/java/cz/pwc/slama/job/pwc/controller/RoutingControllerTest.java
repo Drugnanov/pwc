@@ -43,5 +43,23 @@ class RoutingControllerTest {
                 .andExpect(jsonPath("$.route[0]").value("DEU"))
                 .andExpect(jsonPath("$.route.length()").value(1));
     }
+
+    @Test
+    void testGetRoute_LowercaseInput() throws Exception {
+        // When & Then - lowercase input should be normalized to uppercase
+        mockMvc.perform(get("/routing/cze/aut"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.route[0]").value("CZE"))
+                .andExpect(jsonPath("$.route[1]").value("AUT"));
+    }
+
+    @Test
+    void testGetRoute_MixedCaseInput() throws Exception {
+        // When & Then - mixed case input should be normalized to uppercase
+        mockMvc.perform(get("/routing/CzE/AuT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.route[0]").value("CZE"))
+                .andExpect(jsonPath("$.route[1]").value("AUT"));
+    }
 }
 

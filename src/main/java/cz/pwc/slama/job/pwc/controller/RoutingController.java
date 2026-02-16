@@ -10,6 +10,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * REST controller for routing using BFS algorithm (Version 1).
+ * This endpoint computes routes on-the-fly using Breadth-First Search.
+ *
+ * Alternative: See {@link RoutingPrecomputedController} for faster lookup-based approach.
+ */
 @RestController
 @RequestMapping("/routing")
 @RequiredArgsConstructor
@@ -21,6 +27,8 @@ public class RoutingController {
     public RouteResponse getRoute(
             @PathVariable String origin,
             @PathVariable String destination) {
+        origin = origin.toUpperCase();
+        destination = destination.toUpperCase();
         List<String> route = routingService.findRoute(origin, destination);
         return new RouteResponse(route);
     }

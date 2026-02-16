@@ -4,9 +4,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.pwc.slama.job.pwc.model.Country;
 import cz.pwc.slama.job.pwc.repository.CountryRepository;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -18,14 +19,25 @@ import java.util.List;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class CountryDataLoaderService {
+public class CountryDataLoaderService implements ApplicationRunner {
 
     private final CountryRepository countryRepository;
     private final ObjectMapper objectMapper;
 
-    @PostConstruct
+    @Override
     @Transactional
-    public void loadCountriesFromJson() throws IOException {
+    public void run(ApplicationArguments args) throws IOException {
+        loadCountriesFromJson();
+    }
+
+    private void loadCountriesFromJson() throws IOException {
+        // Check if data is already loaded (e.g., via Flyway migration)
+        if (countryRepository.count() > 0) {
+            log.info("Countries data already loaded in database (count: {}), skipping JSON load",
+                    countryRepository.count());
+            return;
+        }
+
         log.info("Loading countries data from JSON file...");
 
         var resource = getClass().getClassLoader().getResourceAsStream("data/countries.json");
@@ -49,9 +61,18 @@ public class CountryDataLoaderService {
                 return true;
             })
             .peek(country -> {
+                country.setCca3(country.getCca3().toUpperCase());
+
                 if (country.getBorders() == null) {
                     country.setBorders(Collections.emptyList());
+                } else {
+                    country.setBorders(
+                        country.getBorders().stream()
+                            .map(String::toUpperCase)
+                            .toList()
+                    );
                 }
+
                 if (country.getName() != null && StringUtils.hasText(country.getName().getCommon())) {
                     country.setCommonName(country.getName().getCommon());
                 } else {

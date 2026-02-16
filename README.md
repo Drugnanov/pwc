@@ -4,22 +4,40 @@ Spring Boot REST API služba pro výpočet pozemních tras mezi zeměmi na zákl
 
 ## Přehled
 
-Tato služba poskytuje REST endpoint pro nalezení nejkratší pozemní trasy z jedné země do druhé na základě jejich hraničních spojení. Používá algoritmus BFS (Breadth-First Search) pro efektivní hledání cesty.
+Tato služba poskytuje **dva různé přístupy** pro nalezení nejkratší pozemní trasy mezi zeměmi. Můžete si vybrat přístup, který nejlépe vyhovuje vašim potřebám.
+
+### 📍 Přístup 1: On-Demand BFS (Výchozí)
+- **Endpoint**: `/routing/{origin}/{destination}`
+- Vypočítává trasy za běhu pomocí BFS algoritmu
+- ✅ Nižší požadavky na úložiště
+- ✅ Vždy aktuální data
+- ⚠️ Variabilní rychlost odpovědi
+
+### 🚀 Přístup 2: Předpočítané trasy (Rychlejší)
+- **Endpoint**: `/routing/v2/{origin}/{destination}`  
+- Používá předpočítané trasy z databáze
+- ✅ Konzistentní rychlá odpověď (1-5ms)
+- ✅ Nízké zatížení CPU
+- ⚠️ Vyžaduje předgenerování dat
+
+**Podrobné porovnání:** viz [IMPLEMENTATION_COMPARISON.md](IMPLEMENTATION_COMPARISON.md)
 
 ## API Specifikace
 
-### Endpoint
+### Verze 1: On-Demand BFS (Výchozí)
+
+#### Endpoint
 
 ```
 GET /routing/{origin}/{destination}
 ```
 
-### Parametry
+#### Parametry
 
 - `origin`: Kód země (formát cca3, např. "CZE")
 - `destination`: Kód země (formát cca3, např. "ITA")
 
-### Úspěšná odpověď (HTTP 200)
+#### Úspěšná odpověď (HTTP 200)
 
 ```json
 {
@@ -27,7 +45,7 @@ GET /routing/{origin}/{destination}
 }
 ```
 
-### Chybová odpověď (HTTP 400)
+#### Chybová odpověď (HTTP 400)
 
 Vrací HTTP 400 když:
 - Neexistuje pozemní trasa mezi zeměmi
@@ -39,9 +57,41 @@ Vrací HTTP 400 když:
 }
 ```
 
+### Verze 2: Předpočítané trasy (Rychlejší)
+
+#### Endpoint
+
+```
+GET /routing/v2/{origin}/{destination}
+```
+
+Stejná struktura odpovědi jako V1, ale s konzistentně rychlejší odpovědí.
+
+**Poznámka:** Vyžaduje předgenerování SQL skriptu (viz Admin API níže).
+
+### Admin API (Generování předpočítaných tras)
+
+#### Generovat SQL skript
+
+```bash
+POST /admin/routes/generate-sql?outputPath=V2__precomputed_route_data.sql
+```
+
+Vygeneruje SQL INSERT skript se všemi možnými trasami.
+
+#### Statistiky předpočítávání
+
+```bash
+GET /admin/routes/statistics
+```
+
+Vrací informace o počtu zemí a odhadovanou velikost dat.
+
 ## Příklady použití
 
-### Příklad 1: Česká republika do Itálie
+### Verze 1 (BFS - výchozí)
+
+#### Příklad 1: Česká republika do Itálie
 
 ```bash
 curl http://localhost:8080/routing/CZE/ITA
@@ -54,7 +104,7 @@ Odpověď:
 }
 ```
 
-### Příklad 2: Bez pozemního spojení (USA do Austrálie)
+#### Příklad 2: Bez pozemního spojení (USA do Austrálie)
 
 ```bash
 curl http://localhost:8080/routing/USA/AUS
@@ -67,7 +117,7 @@ Odpověď (HTTP 400):
 }
 ```
 
-### Příklad 3: Stejná země
+#### Příklad 3: Stejná země
 
 ```bash
 curl http://localhost:8080/routing/DEU/DEU
@@ -78,6 +128,28 @@ Odpověď:
 {
   "route": ["DEU"]
 }
+```
+
+### Verze 2 (Předpočítané - rychlejší)
+
+#### Použití V2 API
+
+```bash
+# Stejný formát jako V1, ale s /v2 prefix
+curl http://localhost:8080/routing/v2/CZE/ITA
+```
+
+#### Generování předpočítaných tras
+
+```bash
+# Krok 1: Zkontrolovat statistiky
+curl http://localhost:8080/admin/routes/statistics
+
+# Krok 2: Vygenerovat SQL skript
+curl -X POST "http://localhost:8080/admin/routes/generate-sql?outputPath=V2__precomputed_route_data.sql"
+
+# Krok 3: Načíst SQL do databáze (H2 console nebo integrovat do aplikace)
+# Skript bude obsahovat ~62,500 INSERT příkazů (250 zemí × 250 zemí)
 ```
 
 ## Spuštění aplikace
