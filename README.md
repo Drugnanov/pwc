@@ -16,10 +16,10 @@ docker-compose up -d
 ### Maven
 ```bash
 # Spustit aplikaci
-./mvnw spring-boot:run
+./.mvn/wrapper-scripts/mvnw spring-boot:run
 
 # Nebo build a run
-./mvnw clean package
+./.mvn/wrapper-scripts/mvnw clean package
 java -jar target/pwc-*.jar
 ```
 
