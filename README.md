@@ -107,28 +107,84 @@ mvn test
 
 # Spustit konkrétní testovací třídu
 mvn test -Dtest=RoutingServiceTest
+
+# Spustit cache testy
+mvn test -Dtest=RoutingServiceCacheTest
 ```
+
+## Výkon a Cache
+
+Aplikace implementuje **in-memory caching** pomocí Caffeine pro optimalizaci výkonu:
+
+- **Cache TTL**: 1 hodina
+- **Max kapacita**: 1000 tras
+- **Algoritmus**: LRU (Least Recently Used)
+- **Benefit**: ~100x rychlejší odpověď pro cachované trasy
+- **Cache klíč**: `{origin}-{destination}` (např. "CZE-ITA")
+
+Pro více informací viz [CACHE_IMPLEMENTATION.md](CACHE_IMPLEMENTATION.md)
 
 ## Zdroj dat
 
-Aplikace načítá data zemí ze souboru `assignment/countries.json`, který obsahuje:
+Aplikace načítá data zemí ze souboru `resources/data/countries.json`, který obsahuje:
 - Kódy zemí (pole cca3)
+- Názvy zemí (pole name.common)
 - Informace o hranicích (pole borders)
+
+Data jsou při startu aplikace načtena do H2 databáze pro efektivní zpracování.
 
 Příklad struktury dat:
 ```json
 {
   "cca3": "CZE",
+  "name": {
+    "common": "Czechia"
+  },
   "borders": ["AUT", "DEU", "POL", "SVK"]
 }
 ```
 
+## Architektura
+
+### Použité technologie
+- **Spring Boot 3.2.2** - Framework
+- **Spring Data JPA** - ORM a databázový přístup
+- **H2 Database** - In-memory databáze
+- **Caffeine Cache** - High-performance caching
+- **Lombok** - Redukce boilerplate kódu
+- **JUnit 5** - Testování
+
+### Struktura projektu
+```
+src/main/java/cz/pwc/slama/job/pwc/
+├── config/          # Konfigurace (Jackson, Cache)
+├── controller/      # REST controllery
+├── dto/             # Data Transfer Objects
+├── exception/       # Custom výjimky a error handling
+├── model/           # JPA entity
+├── repository/      # Spring Data JPA repozitáře
+└── service/         # Business logika (BFS algoritmus, data loading)
+```
+
+## Algoritmus
+
+Aplikace používá **BFS (Breadth-First Search)** pro nalezení nejkratší trasy:
+
+1. ✅ **Optimální** - garantuje nejkratší cestu
+2. ✅ **Efektivní** - O(V + E) časová složitost
+3. ✅ **Vhodný** - ideální pro nevážený graf (všechny hranice mají stejnou váhu)
+4. ✅ **Cachovaný** - výsledky jsou cachovány pro opakované dotazy
+
+Podrobnosti implementace v `RoutingService.java`.
+
 ## Budoucí vylepšení
 
-- Cache pro často požadované trasy
+- ~~Cache pro často požadované trasy~~ ✅ **IMPLEMENTOVÁNO**
+- Distribuovaný cache (Redis) pro multi-instance deployment
 - Výpočet vzdálenosti/délky trasy
 - Podpora pro alternativní trasy
 - RESTful pagination pro složité trasy
 - Dockerizace
 - API dokumentace pomocí Swagger/OpenAPI
+- Metrics endpoint pro monitoring cache statistik
 

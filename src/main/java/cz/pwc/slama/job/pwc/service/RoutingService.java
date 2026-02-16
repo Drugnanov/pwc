@@ -1,10 +1,12 @@
 package cz.pwc.slama.job.pwc.service;
 
+import cz.pwc.slama.job.pwc.config.CacheConfig;
 import cz.pwc.slama.job.pwc.exception.NoRouteFoundException;
 import cz.pwc.slama.job.pwc.model.Country;
 import cz.pwc.slama.job.pwc.repository.CountryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -18,14 +20,16 @@ public class RoutingService {
 
     /**
      * Finds the shortest land route from origin to destination using BFS algorithm.
-     * BFS guarantees the shortest path in an unweighted graph.
+     * Results are cached.
      *
      * @param origin      origin country code (cca3)
      * @param destination destination country code (cca3)
      * @return list of country codes representing the route
      * @throws NoRouteFoundException if no land route exists
      */
+    @Cacheable(value = CacheConfig.ROUTE_CACHE, key = "#origin + '-' + #destination")
     public List<String> findRoute(String origin, String destination) {
+        log.info("Computing route from {} to {}", origin, destination);
         validateCountriesExist(origin, destination);
 
         if (origin.equals(destination)) {
