@@ -28,7 +28,6 @@ public class CountryDataLoaderService {
     public void loadCountriesFromJson() throws IOException {
         log.info("Loading countries data from JSON file...");
 
-        // Load from classpath resources
         var resource = getClass().getClassLoader().getResourceAsStream("data/countries.json");
 
         if (resource == null) {
@@ -41,7 +40,6 @@ public class CountryDataLoaderService {
             new TypeReference<List<Country>>() {}
         );
 
-        // Filter out countries without cca3 and ensure borders is not null
         countries = countries.stream()
             .filter(country -> {
                 if (!StringUtils.hasText(country.getCca3())) {
