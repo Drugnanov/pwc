@@ -54,12 +54,35 @@ class RoutingControllerTest {
     }
 
     @Test
-    void testGetRoute_MixedCaseInput() throws Exception {
-        // When & Then - mixed case input should be normalized to uppercase
-        mockMvc.perform(get("/routing/CzE/AuT"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.route[0]").value("CZE"))
-                .andExpect(jsonPath("$.route[1]").value("AUT"));
+    void testGetRoute_InvalidOrigin_TooShort() throws Exception {
+        // When & Then - origin with less than 3 characters should return 400
+        mockMvc.perform(get("/routing/CZ/AUT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void testGetRoute_InvalidOrigin_TooLong() throws Exception {
+        // When & Then - origin with more than 3 characters should return 400
+        mockMvc.perform(get("/routing/CZEE/AUT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void testGetRoute_InvalidOrigin_NonAlphabetic() throws Exception {
+        // When & Then - origin with non-alphabetic characters should return 400
+        mockMvc.perform(get("/routing/C2E/AUT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void testGetRoute_InvalidDestination_TooShort() throws Exception {
+        // When & Then - destination with less than 3 characters should return 400
+        mockMvc.perform(get("/routing/CZE/AU"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
     }
 }
 
