@@ -26,87 +26,80 @@ public class RoutingService {
      * @throws NoRouteFoundException if no land route exists
      */
     public List<String> findRoute(String origin, String destination) {
-        // Validate input countries exist
-        Optional<Country> originCountry = countryRepository.findById(origin);
-        Optional<Country> destinationCountry = countryRepository.findById(destination);
+        validateCountriesExist(origin, destination);
 
-        if (originCountry.isEmpty()) {
-            throw new NoRouteFoundException("Origin country not found: " + origin);
-        }
-        if (destinationCountry.isEmpty()) {
-            throw new NoRouteFoundException("Destination country not found: " + destination);
-        }
-
-        // If origin equals destination, return single country
         if (origin.equals(destination)) {
             return List.of(origin);
         }
 
-        // BFS to find shortest path
-        Queue<String> queue = new LinkedList<>();
-        Map<String, String> parentMap = new HashMap<>();
-        Set<String> visited = new HashSet<>();
+        Map<String, String> parentMap = performBreadthFirstSearch(origin, destination);
+        return reconstructPath(parentMap, destination);
+    }
 
-        queue.offer(origin);
-        visited.add(origin);
+    private void validateCountriesExist(String origin, String destination) {
+        if (!countryRepository.existsById(origin)) {
+            throw new NoRouteFoundException("Origin country not found: " + origin);
+        }
+        if (!countryRepository.existsById(destination)) {
+            throw new NoRouteFoundException("Destination country not found: " + destination);
+        }
+    }
+
+    private Map<String, String> performBreadthFirstSearch(String origin, String destination) {
+        Queue<String> explorationQueue = new LinkedList<>();
+        Map<String, String> parentMap = new HashMap<>();
+        Set<String> visitedCountries = new HashSet<>();
+
+        explorationQueue.offer(origin);
+        visitedCountries.add(origin);
         parentMap.put(origin, null);
 
-        while (!queue.isEmpty()) {
-            String current = queue.poll();
+        while (!explorationQueue.isEmpty()) {
+            String currentCountry = explorationQueue.poll();
 
-            // Check if we reached the destination
-            if (current.equals(destination)) {
-                return reconstructPath(parentMap, origin, destination);
+            if (currentCountry.equals(destination)) {
+                return parentMap;
             }
 
-            // Get borders from database
-            Optional<Country> currentCountry = countryRepository.findById(current);
-            if (currentCountry.isPresent()) {
-                List<String> borders = currentCountry.get().getBorders();
-
-                // Explore neighbors (bordering countries)
-                for (String neighbor : borders) {
-                    if (!visited.contains(neighbor) && countryRepository.existsById(neighbor)) {
-                        visited.add(neighbor);
-                        parentMap.put(neighbor, current);
-                        queue.offer(neighbor);
-                    }
-                }
-            }
+            exploreNeighboringCountries(currentCountry, visitedCountries, parentMap, explorationQueue);
         }
 
-        // No route found
         throw new NoRouteFoundException(
             "No land route found from " + origin + " to " + destination
         );
     }
 
-    /**
-     * Reconstructs the path from origin to destination using the parent map.
-     */
-    private List<String> reconstructPath(Map<String, String> parentMap, String origin, String destination) {
-        LinkedList<String> path = new LinkedList<>();
-        String current = destination;
+    private void exploreNeighboringCountries(String currentCountry,
+                                              Set<String> visitedCountries,
+                                              Map<String, String> parentMap,
+                                              Queue<String> explorationQueue) {
+        Optional<Country> country = countryRepository.findById(currentCountry);
 
-        while (current != null) {
-            path.addFirst(current);
-            current = parentMap.get(current);
+        if (country.isEmpty()) {
+            return;
+        }
+
+        List<String> borderingCountries = country.get().getBorders();
+
+        for (String neighborCountry : borderingCountries) {
+            if (!visitedCountries.contains(neighborCountry)) {
+                visitedCountries.add(neighborCountry);
+                parentMap.put(neighborCountry, currentCountry);
+                explorationQueue.offer(neighborCountry);
+            }
+        }
+    }
+
+    private List<String> reconstructPath(Map<String, String> parentMap, String destination) {
+        LinkedList<String> path = new LinkedList<>();
+        String currentCountry = destination;
+
+        while (currentCountry != null) {
+            path.addFirst(currentCountry);
+            currentCountry = parentMap.get(currentCountry);
         }
 
         return path;
-    }
-
-    /**
-     * Checks if two countries share a border.
-     * This method is used for testing route continuity.
-     *
-     * @param country1 first country code
-     * @param country2 second country code
-     * @return true if countries share a border, false otherwise
-     */
-    public boolean areCountriesBordering(String country1, String country2) {
-        Optional<Country> country = countryRepository.findById(country1);
-        return country.isPresent() && country.get().getBorders().contains(country2);
     }
 }
 
