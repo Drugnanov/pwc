@@ -1,0 +1,32 @@
+### Test 1: Route from Czech Republic to Italy
+GET http://localhost:8080/routing/CZE/ITA
+Accept: application/json
+
+### Test 2: Route from Spain to China
+GET http://localhost:8080/routing/ESP/CHN
+Accept: application/json
+
+### Test 3: Same country (Germany to Germany)
+GET http://localhost:8080/routing/DEU/DEU
+Accept: application/json
+
+### Test 4: No land route (USA to Australia) - Should return 400
+GET http://localhost:8080/routing/USA/AUS
+Accept: application/json
+
+### Test 5: No land route (Japan to Brazil) - Should return 400
+GET http://localhost:8080/routing/JPN/BRA
+Accept: application/json
+
+### Test 6: Invalid country code - Should return 400
+GET http://localhost:8080/routing/XXX/YYY
+Accept: application/json
+
+### Test 7: Route from France to Russia
+GET http://localhost:8080/routing/FRA/RUS
+Accept: application/json
+
+### Test 8: Route from Portugal to India
+GET http://localhost:8080/routing/PRT/IND
+Accept: application/json
+
