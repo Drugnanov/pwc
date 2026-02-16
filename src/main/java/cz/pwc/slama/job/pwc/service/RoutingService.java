@@ -1,16 +1,12 @@
 package cz.pwc.slama.job.pwc.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.pwc.slama.job.pwc.exception.NoRouteFoundException;
 import cz.pwc.slama.job.pwc.model.Country;
-import jakarta.annotation.PostConstruct;
+import cz.pwc.slama.job.pwc.repository.CountryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.*;
 
 @Service
@@ -18,33 +14,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class RoutingService {
 
-    private Map<String, List<String>> borderMap;
-
-    @PostConstruct
-    public void init() throws IOException {
-        log.info("Loading countries data...");
-        // Load countries from the JSON file in assignment folder
-        File countriesFile = new File("assignment/countries.json");
-
-        // Create ObjectMapper directly - no need for dependency injection
-        ObjectMapper objectMapper = new ObjectMapper();
-        List<Country> countries = objectMapper.readValue(
-            countriesFile,
-            new TypeReference<List<Country>>() {}
-        );
-
-        // Build a map of country code to its borders for O(1) lookup
-        borderMap = new HashMap<>();
-        for (Country country : countries) {
-            if (country.getCca3() != null) {
-                borderMap.put(
-                    country.getCca3(),
-                    country.getBorders() != null ? country.getBorders() : Collections.emptyList()
-                );
-            }
-        }
-        log.info("Loaded {} countries", borderMap.size());
-    }
+    private final CountryRepository countryRepository;
 
     /**
      * Finds the shortest land route from origin to destination using BFS algorithm.
@@ -57,10 +27,13 @@ public class RoutingService {
      */
     public List<String> findRoute(String origin, String destination) {
         // Validate input countries exist
-        if (!borderMap.containsKey(origin)) {
+        Optional<Country> originCountry = countryRepository.findById(origin);
+        Optional<Country> destinationCountry = countryRepository.findById(destination);
+
+        if (originCountry.isEmpty()) {
             throw new NoRouteFoundException("Origin country not found: " + origin);
         }
-        if (!borderMap.containsKey(destination)) {
+        if (destinationCountry.isEmpty()) {
             throw new NoRouteFoundException("Destination country not found: " + destination);
         }
 
@@ -86,13 +59,18 @@ public class RoutingService {
                 return reconstructPath(parentMap, origin, destination);
             }
 
-            // Explore neighbors (bordering countries)
-            List<String> borders = borderMap.get(current);
-            for (String neighbor : borders) {
-                if (!visited.contains(neighbor) && borderMap.containsKey(neighbor)) {
-                    visited.add(neighbor);
-                    parentMap.put(neighbor, current);
-                    queue.offer(neighbor);
+            // Get borders from database
+            Optional<Country> currentCountry = countryRepository.findById(current);
+            if (currentCountry.isPresent()) {
+                List<String> borders = currentCountry.get().getBorders();
+
+                // Explore neighbors (bordering countries)
+                for (String neighbor : borders) {
+                    if (!visited.contains(neighbor) && countryRepository.existsById(neighbor)) {
+                        visited.add(neighbor);
+                        parentMap.put(neighbor, current);
+                        queue.offer(neighbor);
+                    }
                 }
             }
         }
@@ -127,8 +105,8 @@ public class RoutingService {
      * @return true if countries share a border, false otherwise
      */
     public boolean areCountriesBordering(String country1, String country2) {
-        List<String> borders = borderMap.get(country1);
-        return borders != null && borders.contains(country2);
+        Optional<Country> country = countryRepository.findById(country1);
+        return country.isPresent() && country.get().getBorders().contains(country2);
     }
 }
 
