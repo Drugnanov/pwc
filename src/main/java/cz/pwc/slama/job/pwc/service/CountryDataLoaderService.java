@@ -51,15 +51,13 @@ public class CountryDataLoaderService {
                 return true;
             })
             .peek(country -> {
-                // Ensure borders is not null
                 if (country.getBorders() == null) {
                     country.setBorders(Collections.emptyList());
                 }
-                // Extract commonName from name object
                 if (country.getName() != null && StringUtils.hasText(country.getName().getCommon())) {
                     country.setCommonName(country.getName().getCommon());
                 } else {
-                    log.warn("Country {} has missing name.common", country.getCca3());
+                    log.debug("Country {} has missing name.common", country.getCca3());
                 }
             })
             .toList();
