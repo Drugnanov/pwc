@@ -2,6 +2,7 @@ package cz.pwc.slama.job.pwc.controller;
 
 import cz.pwc.slama.job.pwc.dto.RouteResponse;
 import cz.pwc.slama.job.pwc.service.RoutingService;
+import cz.pwc.slama.job.pwc.validation.ValidCountryCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,7 +11,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -73,14 +73,14 @@ public class RoutingController {
                     example = "CZE",
                     required = true
             )
-            @Pattern(regexp = "^[a-zA-Z]{3}$", message = "Origin must be exactly 3 alphabetic characters")
+            @ValidCountryCode
             @PathVariable String origin,
             @Parameter(
                     description = "Destination country code in cca3 format (e.g., ITA, FRA). Case-insensitive.",
                     example = "ITA",
                     required = true
             )
-            @Pattern(regexp = "^[a-zA-Z]{3}$", message = "Destination must be exactly 3 alphabetic characters")
+            @ValidCountryCode
             @PathVariable String destination) {
         origin = origin.toUpperCase();
         destination = destination.toUpperCase();
@@ -88,4 +88,3 @@ public class RoutingController {
         return new RouteResponse(route);
     }
 }
-
