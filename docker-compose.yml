@@ -1,0 +1,28 @@
+
+services:
+  pwc-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pwc-country-routing
+    ports:
+      - "8080:8080"
+    environment:
+      # Spring Boot configuration
+      - SPRING_PROFILES_ACTIVE=docker
+      - JAVA_OPTS=-Xmx512m -Xms256m
+      # Logging
+      - LOGGING_LEVEL_CZ_PWC_SLAMA_JOB_PWC=INFO
+    networks:
+      - pwc-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  pwc-network:
+    driver: bridge

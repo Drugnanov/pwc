@@ -2,6 +2,29 @@
 
 Spring Boot REST API služba pro výpočet pozemních tras mezi zeměmi na základě hraničních spojení.
 
+## 🚀 Quick Start
+
+### Docker (Doporučeno)
+```bash
+# Spustit aplikaci
+docker-compose up -d
+
+# Otevřít Swagger UI
+# http://localhost:8080/swagger-ui.html
+```
+
+### Maven
+```bash
+# Spustit aplikaci
+./mvnw spring-boot:run
+
+# Nebo build a run
+./mvnw clean package
+java -jar target/pwc-*.jar
+```
+
+📖 **Podrobná Docker dokumentace:** [DOCKER.md](DOCKER.md)
+
 ## Přehled
 
 Tato služba poskytuje **dva různé přístupy** pro nalezení nejkratší pozemní trasy mezi zeměmi. Můžete si vybrat přístup, který nejlépe vyhovuje vašim potřebám.
