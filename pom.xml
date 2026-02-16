@@ -10,8 +10,8 @@
     <groupId>cz.pwc.slama.job</groupId>
     <artifactId>pwc</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>pwc</name>
-    <description>pwc</description>
+    <name>PWC</name>
+    <description>PWC job interview project</description>
     <properties>
         <java.version>21</java.version>
         <springdoc-openapi.version>2.3.0</springdoc-openapi.version>
